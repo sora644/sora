@@ -209,3 +209,13 @@ button { cursor: pointer; }
 .prose .highlight-amber { background-color: #ffea9c; }
 .prose .highlight-blue { background-color: #d0ecff; }
 .prose .highlight-rose { background-color: #f9d5e7; }
+
+.editor .body-textarea,
+.plain-body {
+  font: 400 1.25rem/1.9 var(--sans);
+  letter-spacing: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+}
+.editor .body-textarea { max-width: 100%; }
