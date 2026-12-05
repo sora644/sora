@@ -1,0 +1,58 @@
+---
+import Timeline from './Timeline.astro';
+import { type Entry } from '../lib/archive';
+interface Props { entries: Entry[] }
+const { entries } = Astro.props;
+const categories = [...new Set(entries.map((entry) => entry.data.category))];
+const tags = [...new Set(entries.flatMap((entry) => entry.data.tags))];
+---
+<div class="archive-view" data-archive>
+  <div class="filters" hidden>
+    <label class="search-field">搜索记录<input id="archive-search" type="search" placeholder="输入标题、正文或标签" /></label>
+    <label>分类<select data-category><option value="">全部分类</option>{categories.map((value) => <option>{value}</option>)}</select></label>
+    <label>标签<select data-tag><option value="">全部标签</option>{tags.map((value) => <option>{value}</option>)}</select></label>
+    <label>日期<select data-order><option value="new">最新优先</option><option value="old">最早优先</option></select></label>
+  </div>
+  <p data-results class="result-count" aria-live="polite" hidden></p>
+  <Timeline entries={entries} searchable />
+</div>
+<script>
+  for (const view of document.querySelectorAll<HTMLElement>('[data-archive]')) {
+    const filters = view.querySelector<HTMLElement>('.filters')!;
+    const search = view.querySelector<HTMLInputElement>('input')!;
+    const category = view.querySelector<HTMLSelectElement>('select[data-category]')!;
+    const tag = view.querySelector<HTMLSelectElement>('select[data-tag]')!;
+    const order = view.querySelector<HTMLSelectElement>('select[data-order]')!;
+    const list = view.querySelector('ol')!;
+    const results = view.querySelector<HTMLElement>('[data-results]')!;
+    const rows = [...list.querySelectorAll<HTMLElement>('[data-record]')];
+    const params = new URLSearchParams(location.search);
+    tag.value = params.get('tag') ?? '';
+    function update() {
+      const tokens = search.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      let count = 0;
+      for (const row of rows) {
+        row.hidden = !(tokens.every((token) => row.dataset.search!.toLowerCase().includes(token))
+          && (!category.value || category.value === row.dataset.category)
+          && (!tag.value || JSON.parse(row.dataset.tags!).includes(tag.value)));
+        if (!row.hidden) count++;
+      }
+      results.textContent = count ? `${count} 条记录` : '没有符合条件的记录。';
+    }
+    order.addEventListener('change', () => {
+      const direction = order.value === 'old' ? 1 : -1;
+      list.append(...rows.toSorted((a, b) => direction * (Number(a.dataset.date) - Number(b.dataset.date))));
+    });
+    filters.addEventListener('input', update);
+    filters.hidden = false;
+    results.hidden = false;
+    update();
+    if (location.hash === '#archive-search') {
+      search.scrollIntoView({ block: 'center' });
+      search.focus({ preventScroll: true });
+    }
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#archive-search') search.focus();
+    });
+  }
+</script>

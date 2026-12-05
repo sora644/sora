@@ -1,0 +1,14 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeading from '../components/PageHeading.astro';
+import ArchiveView from '../components/ArchiveView.astro';
+import { archive } from '../lib/archive';
+const entries = await archive();
+const description = '沿着日期回望，重遇读过的书、看过的电影，以及途中遇见的生活。';
+---
+<Base title="时间" active="timeline" description={description}>
+  <section class="wrap inner-page">
+    <PageHeading title="沿时间浏览" subtitle="TIMELINE" description={description} />
+    <ArchiveView entries={entries} />
+  </section>
+</Base>

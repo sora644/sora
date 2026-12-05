@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import Snowflake from '../components/Snowflake.astro';
+import Timeline from '../components/Timeline.astro';
+import { archive } from '../lib/archive';
+import { hero, mobileHero, path, tagline } from '../lib/site';
+const latest = (await archive()).slice(0, 3);
+---
+<Base home>
+  <section class="hero" aria-labelledby="hero-title">
+    <picture>
+      <source media="(max-width: 620px)" srcset={path(mobileHero)} />
+      <img class="hero-background" src={path(hero)} alt="" fetchpriority="high" />
+    </picture>
+    <div class="hero-content">
+      <div class="hero-emblem"><Snowflake /></div>
+      <p class="eyebrow">PERSONAL ARCHIVE</p>
+      <h1 id="hero-title">SORA <span>青空</span></h1>
+      <p class="hero-tagline">{tagline}</p>
+      <a class="hero-button" href={path('timeline/')}>进入档案 <span aria-hidden="true">↗</span></a>
+    </div>
+    <a class="scroll-link" href="#latest" aria-label="向下浏览最近记录"><span>向下浏览</span><svg width="14" height="17" viewBox="0 0 14 17" fill="none" stroke="currentColor" aria-hidden="true"><path d="M7 1v13m-4-4 4 4 4-4"/></svg></a>
+  </section>
+  <section id="latest" class="wrap latest">
+    <div class="section-heading"><div><p class="eyebrow">THE ARCHIVE</p><h2>最近的记录</h2></div><a class="text-link" href={path('timeline/')}>查看时间轴 <span aria-hidden="true">↗</span></a></div>
+    <Timeline entries={latest} />
+  </section>
+</Base>

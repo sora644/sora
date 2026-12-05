@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeading from '../components/PageHeading.astro';
+import gallery from '../data/gallery.json';
+import { path } from '../lib/site';
+---
+<Base title="收藏" active="gallery">
+  <section class="wrap inner-page">
+    <PageHeading title="图片收藏" subtitle="GALLERY" image="images/gallery/ice-branches.webp" description="留住那些无法用日期概括的画面。" />
+    <div class="gallery">
+      {gallery.map(({ file, title, description, tags, width, height }) => <figure>
+        <a href={path(file)} data-image data-description={description} data-title={title}><img src={path(file)} alt={title} width={width} height={height} loading="lazy" /></a>
+        <figcaption><strong>{title}</strong><p>{description}</p><p>{tags.map((tag) => `#${tag}`).join('　')}</p></figcaption>
+      </figure>)}
+    </div>
+    <dialog class="gallery-dialog" aria-label="查看大图">
+      <form method="dialog"><button class="pill">关闭</button></form>
+      <figure><img alt="" /><figcaption></figcaption></figure>
+    </dialog>
+  </section>
+</Base>
+<script>
+  const dialog = document.querySelector('dialog')!;
+  const image = dialog.querySelector('img')!;
+  const caption = dialog.querySelector('figcaption')!;
+  for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-image]')) {
+    link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      image.src = link.href;
+      image.alt = link.dataset.title ?? '';
+      caption.textContent = link.dataset.description ?? '';
+      dialog.showModal();
+    });
+  }
+</script>

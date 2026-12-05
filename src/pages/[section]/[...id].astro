@@ -1,0 +1,46 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { archive, dateISO } from '../../lib/archive';
+import { path, sections } from '../../lib/site';
+export async function getStaticPaths() {
+  return (await archive()).map((entry) => ({ params: { section: entry.collection, id: entry.id }, props: { entry } }));
+}
+const { entry } = Astro.props;
+const { title, summary, cover, coverAlt, date, tags, category, author, location, rating } = entry.data;
+const section = sections.find(({ key }) => key === entry.collection)!;
+const { Content } = await render(entry);
+---
+<Base title={title} description={summary} active={section.key} cover={cover}>
+  <article class="inner-page reading">
+    <header class="article-header">
+      <img class="heading-image" src={path(cover)} alt="" />
+      <a class="text-link back" href={path(section.key + '/')}>← 返回{section.label}</a>
+      <p class="record-meta"><time datetime={dateISO(date)}>{dateISO(date).replaceAll('-', '.')}</time><span></span>{category}{author && ` · ${author}`}{location && ` · ${location}`}{rating !== undefined && ` · ${rating}/10`}</p>
+      <h1>{title}</h1>
+      <p class="page-description">{summary}</p>
+    </header>
+    <img class="article-cover" src={path(cover)} alt={coverAlt} />
+    <div class="prose"><Content /></div>
+    <div class="article-tools">
+      {tags.map((tag) => <a class="pill" href={path('timeline/?tag=' + encodeURIComponent(tag))}>#{tag}</a>)}
+      <button type="button" class="pill" id="copy-link" hidden>复制文章链接</button>
+      <span class="text-link" id="copy-status" role="status"></span>
+    </div>
+  </article>
+</Base>
+<script>
+  const button = document.querySelector<HTMLButtonElement>('#copy-link')!;
+  const status = document.querySelector<HTMLElement>('#copy-status')!;
+  if (navigator.clipboard) {
+    button.hidden = false;
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(document.querySelector<HTMLLinkElement>('link[rel=canonical]')?.href ?? location.href);
+        status.textContent = '链接已复制';
+      } catch {
+        status.textContent = '复制失败，可从地址栏复制链接。';
+      }
+    });
+  }
+</script>

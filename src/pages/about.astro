@@ -1,0 +1,15 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeading from '../components/PageHeading.astro';
+import { path } from '../lib/site';
+---
+<Base title="关于" active="about">
+  <section class="wrap inner-page">
+    <PageHeading title="关于青空" subtitle="ABOUT" image="images/gallery/snowfield-portrait.webp" description="SORA 青空 · 冰蓝色的记忆" />
+    <div class="prose">
+      <h2>一个人的公开档案</h2>
+      <p>青空是由我维护的个人站点。这里收录文章、读书笔记、观影记录、途中见闻和照片。</p>
+      <p>如果是初次来访，可以从<a href={path("timeline/") }>时间轴</a>开始，沿着日期浏览这些记录。</p>
+    </div>
+  </section>
+</Base>

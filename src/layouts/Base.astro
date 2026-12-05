@@ -1,0 +1,33 @@
+---
+import '../styles/global.css';
+import Header from '../components/Header.astro';
+import Snowflake from '../components/Snowflake.astro';
+import { hero, name, path, tagline } from '../lib/site';
+interface Props { title?: string; description?: string; active?: string; home?: boolean; cover?: string }
+const { title, description = 'SORA 青空的个人数字档案，收藏日常、阅读、电影与途中风景。', active, home = false, cover = hero } = Astro.props;
+const pageTitle = title ? `${title} · ${name}` : `${name} — ${tagline}`;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site) : undefined;
+const image = new URL(path(cover), Astro.site ?? Astro.url);
+---
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="alternate" type="application/rss+xml" title="SORA 青空 RSS" href={path("rss.xml")} />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={home ? '#132c4b' : '#f4f8fb'} />
+    {canonical && <link rel="canonical" href={canonical} />}
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={image} />
+    {canonical && <meta property="og:url" content={canonical} />}
+  </head>
+  <body class:list={[{ home }]}>
+    <a class="skip-link" href="#main">跳到正文</a>
+    <Header active={active} />
+    <main id="main"><slot /></main>
+    <footer class="site-footer"><div class="wrap"><a class="wordmark" href={path()}><Snowflake /><span>{name}</span></a><span>{tagline}</span></div></footer>
+  </body>
+</html>

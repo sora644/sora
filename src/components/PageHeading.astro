@@ -1,0 +1,17 @@
+---
+import { hero, path } from '../lib/site';
+interface Props {
+  title: string;
+  subtitle: string;
+  description: string;
+  image?: string;
+}
+const { title, subtitle, description, image = hero } = Astro.props;
+---
+<div class="page-heading">
+  <img class="heading-image" src={path(image)} alt="" />
+  <a class="text-link back" href={path()}>← 返回首页</a>
+  <p class="eyebrow">{subtitle}</p>
+  <h1>{title}</h1>
+  <p class="page-description">{description}</p>
+</div>
