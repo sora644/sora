@@ -43,7 +43,7 @@ button { cursor: pointer; }
 .hero-background {
   object-fit: cover;
   object-position: 50% 53%;
-  filter: blur(.5px);
+  filter: blur(10px);
   mask-image: linear-gradient(to bottom, black, rgb(0 0 0 / 40%));
 }
 .hero::after { content: ''; background: radial-gradient(ellipse at center, #0b234e36, transparent 65%); }
