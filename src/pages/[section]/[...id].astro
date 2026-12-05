@@ -1,6 +1,8 @@
 ---
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import InlineEditor from '../../components/InlineEditor.astro';
+import DeleteContent from '../../components/DeleteContent.astro';
 import { archive, dateISO } from '../../lib/archive';
 import { path, sections } from '../../lib/site';
 export async function getStaticPaths() {
@@ -27,6 +29,8 @@ const { Content } = await render(entry);
       <button type="button" class="pill" id="copy-link" hidden>复制文章链接</button>
       <span class="text-link" id="copy-status" role="status"></span>
     </div>
+    <InlineEditor section={section.key} />
+    <DeleteContent item={{ kind: "delete-article", section: section.key, id: entry.id }} title={title} />
   </article>
 </Base>
 <script>

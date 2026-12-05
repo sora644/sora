@@ -1,0 +1,232 @@
+---
+import { sections } from '../lib/site';
+import { studioEnabled } from '../lib/studio';
+import type { Section } from '../lib/editor-content';
+import home from '../data/home.json';
+import about from '../data/about.json';
+
+interface Props {
+  kind?: 'article' | 'gallery' | 'home' | 'about';
+  section?: Section;
+}
+const { kind = 'article', section } = Astro.props;
+const target = section ? sections.find(({ key }) => key === section) : undefined;
+const label = {
+  article: target ? `新建${target.label}记录` : '新建记录',
+  gallery: '新建图片收藏',
+  home: '编辑首页',
+  about: '编辑关于页',
+}[kind];
+const fixedPage = kind === 'home' || kind === 'about';
+const accept = 'image/jpeg,image/png,image/webp';
+---
+{studioEnabled && <details class="inline-editor" data-editor={kind} data-section={section} hidden>
+  <summary>{label}</summary>
+  <div class="editor-toolbar editor-login" data-login>
+    <button type="button" class="pill">用 GitHub 登录</button>
+    <p class="editor-note">站点所有者登录后可发布和删除。</p>
+  </div>
+  <form data-form method="post" hidden>
+    <div class="editor-toolbar"><span>已登录 GitHub · {label}</span><button type="button" data-logout class="pill">退出登录</button></div>
+    <fieldset>
+      {kind === 'article' && !section && <label>发布栏目<select name="section">{sections.map(({ key, label }) => <option value={key} selected={key === 'posts'}>{label}</option>)}</select></label>}
+      <label>{kind === 'gallery' ? '图片标题' : '标题'}<input name="title" required maxlength="100" value={kind === 'home' ? home.title : kind === 'about' ? about.title : undefined} /></label>
+      {kind === 'article' && <>
+        <div class="editor-fields">
+          <label>分类<input name="category" placeholder="选填，默认使用栏目名" maxlength="40" /></label>
+          <label>标签<input name="tags" placeholder="多个标签用逗号隔开" maxlength="160" /></label>
+          <label data-field-section="books">作者<input name="author" maxlength="100" /></label>
+          <label data-field-section="moments">地点<input name="location" maxlength="100" /></label>
+          <label data-field-section="movies">评分（0–10）<input name="rating" type="number" min="0" max="10" step="0.1" /></label>
+        </div>
+        <label>文章摘要<input name="summary" placeholder="选填，留空时从正文截取" maxlength="180" /></label>
+        <label>正文<textarea name="body" required rows="9" placeholder="支持 Markdown"></textarea></label>
+      </>}
+      {kind === 'gallery' && <>
+        <label>图片说明<textarea name="description" rows="3" maxlength="300"></textarea></label>
+        <label>标签<input name="tags" placeholder="多个标签用逗号隔开" maxlength="160" /></label>
+      </>}
+      {kind === 'home' && <>
+        <div class="editor-fields">
+          <label>标题后缀<input name="subtitle" maxlength="40" value={home.subtitle} /></label>
+          <label>标语<input name="tagline" required maxlength="80" value={home.tagline} /></label>
+        </div>
+        <div class="editor-fields">
+          <label>桌面封面<input name="desktop" type="file" accept={accept} /></label>
+          <label>手机封面<input name="mobile" type="file" accept={accept} /></label>
+        </div>
+        <p class="editor-note">未选择新图片时，继续使用当前封面。</p>
+      </>}
+      {kind === 'about' && <label>简介<textarea name="body" rows="7" required>{about.body}</textarea></label>}
+      {kind !== 'home' && <>
+        <label>上传图片<input name="images" type="file" accept={accept} multiple required={kind === 'gallery'} /></label>
+        <p class="editor-note">支持 JPG、PNG、WebP，每张最多 15 MB，每次最多 10 张。{kind === 'article' ? '第一张用作封面，图片按顺序附在正文末尾。' : kind === 'about' ? '新图片会添加到简介下方。' : ''}</p>
+      </>}
+      <div class="editor-previews" data-previews aria-label="图片预览"></div>
+      <button type="submit" class="pill editor-publish">{fixedPage ? '保存并发布' : '发布'}</button>
+    </fieldset>
+  </form>
+  <p data-status role="status" aria-live="polite"></p>
+  <div data-result class="editor-toolbar" hidden>
+    <a data-open class="text-link" target="_blank" rel="noopener">查看发布的内容 ↗</a>
+    <a data-commit class="text-link" target="_blank" rel="noopener">查看 GitHub 提交 ↗</a>
+  </div>
+</details>}
+<style>
+  .inline-editor { margin-block: 0 28px; border: 1px solid var(--line); border-radius: 7px; background: #f7fbfe; }
+  summary { cursor: pointer; padding: 10px 16px; color: var(--accent); width: fit-content; }
+  form, fieldset { display: grid; gap: 14px; }
+  form, .editor-login, [data-status], [data-result] { margin-inline: 16px; margin-bottom: 16px; }
+  [data-status]:empty { display: none; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  label { display: grid; gap: 4px; }
+  input, select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 8px 11px; }
+  textarea { resize: vertical; }
+  .pill { justify-self: start; }
+  button:disabled { opacity: .55; cursor: progress; }
+  .editor-toolbar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+  .editor-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 12px; }
+  .editor-note { color: var(--muted); font-size: 13px; }
+  .editor-previews { display: flex; flex-wrap: wrap; gap: 8px; }
+  .editor-previews:empty { display: none; }
+  .editor-previews :global(img) { width: 70px; height: 70px; object-fit: cover; border-radius: 4px; }
+  .editor-publish { background: var(--accent); color: var(--white); }
+</style>
+<script>
+  import { publish } from '../lib/studio-publish';
+  import { changeEvent, loginError, loginTarget, logIn, logOut, signedIn } from '../lib/studio-session';
+  import { sections } from '../lib/site';
+
+  const editors = document.querySelectorAll<HTMLDetailsElement>('[data-editor]');
+  function sessionState() {
+    for (const editor of editors) {
+      editor.querySelector<HTMLElement>('[data-login]')!.hidden = signedIn();
+      editor.querySelector<HTMLElement>('[data-form]')!.hidden = !signedIn();
+    }
+  }
+  window.addEventListener(changeEvent, sessionState);
+  let publishing = false;
+  let first = true;
+  for (const editor of editors) {
+    const login = editor.querySelector<HTMLElement>('[data-login]')!;
+    const form = editor.querySelector<HTMLFormElement>('[data-form]')!;
+    const fieldset = form.querySelector('fieldset')!;
+    const select = form.querySelector<HTMLSelectElement>('select[name=section]');
+    const previews = form.querySelector<HTMLElement>('[data-previews]')!;
+    const status = editor.querySelector<HTMLElement>('[data-status]')!;
+    const result = editor.querySelector<HTMLElement>('[data-result]')!;
+    let previewUrls: string[] = [];
+    let pendingId: string | undefined;
+
+    function updateFields() {
+      const selected = select?.value ?? editor.dataset.section;
+      for (const field of form.querySelectorAll<HTMLElement>('[data-field-section]')) {
+        field.hidden = field.dataset.fieldSection !== selected;
+      }
+    }
+
+    function selectedFiles() {
+      return Array.from(form.querySelectorAll<HTMLInputElement>('input[type=file]')).flatMap((field) => Array.from(field.files ?? []));
+    }
+
+    function preview() {
+      previewUrls.forEach((url) => URL.revokeObjectURL(url));
+      previews.replaceChildren();
+      previewUrls = selectedFiles().slice(0, 10).filter((file) => ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)).map((file, index) => {
+        const url = URL.createObjectURL(file);
+        const image = new Image();
+        image.alt = `图片 ${index + 1}`;
+        image.src = url;
+        previews.append(image);
+        return url;
+      });
+    }
+
+    login.querySelector('button')?.addEventListener('click', () => logIn(editor.dataset.editor ?? ''));
+    form.querySelector('[data-logout]')?.addEventListener('click', () => {
+      if (publishing) return;
+      logOut();
+      status.textContent = '已退出登录。';
+      login.querySelector('button')?.focus();
+    });
+
+    select?.addEventListener('change', updateFields);
+    for (const file of form.querySelectorAll('input[type=file]')) file.addEventListener('change', preview);
+    updateFields();
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!signedIn() || publishing) return;
+      const data = new FormData(form);
+      const text = (name: string) => String(data.get(name) ?? '').trim();
+      const getFile = (name: string) => {
+        const item = data.get(name);
+        return item instanceof File && item.size > 0 ? item : undefined;
+      };
+      const images = selectedFiles();
+      const title = text('title');
+      const body = text('body');
+      const kind = editor.dataset.editor;
+      const tags = [...new Set(text('tags').split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))];
+      if (!title || ((kind === 'article' || kind === 'about') && !body) || (kind === 'home' && !text('tagline'))) {
+        status.textContent = '请填写必填的文字。';
+        return;
+      }
+      if (images.length > 10) {
+        status.textContent = '每次最多上传 10 张图片。';
+        return;
+      }
+      const section = sections.find(({ key }) => key === (select?.value ?? editor.dataset.section));
+      const id = pendingId ??= crypto.randomUUID();
+      const base = { id, title };
+      let draft: Parameters<typeof publish>[0];
+      if (kind === 'home') {
+        draft = { ...base, kind, subtitle: text('subtitle'), tagline: text('tagline'), desktop: getFile('desktop'), mobile: getFile('mobile') };
+      } else if (kind === 'about') {
+        draft = { ...base, kind, body, images };
+      } else if (kind === 'gallery') {
+        if (!images.length) return;
+        draft = { ...base, kind, description: text('description'), tags, images };
+      } else {
+        if (!section) return;
+        draft = {
+          ...base, kind: 'article', section: section.key, body, tags, images,
+          category: text('category') || section.label,
+          summary: text('summary') || [...body.replace(/\s+/g, ' ')].slice(0, 120).join(''),
+          author: section.key === 'books' ? text('author') : '',
+          location: section.key === 'moments' ? text('location') : '',
+          rating: section.key === 'movies' && text('rating') ? Number(text('rating')) : undefined,
+        };
+      }
+
+      publishing = true;
+      fieldset.disabled = true;
+      result.hidden = true;
+      status.textContent = '正在上传图片并提交内容…';
+      try {
+        const published = await publish(draft);
+        editor.querySelector<HTMLAnchorElement>('[data-open]')!.href = published.url;
+        editor.querySelector<HTMLAnchorElement>('[data-commit]')!.href = published.commit;
+        status.textContent = '已提交到 GitHub。部署完成后可以查看新内容。';
+        result.hidden = false;
+        pendingId = undefined;
+        if (kind !== 'home' && kind !== 'about') form.reset();
+        for (const field of form.querySelectorAll<HTMLInputElement>('input[type=file]')) field.value = '';
+        updateFields();
+        preview();
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : '发布失败，请重试。';
+      } finally {
+        publishing = false;
+        fieldset.disabled = false;
+      }
+    });
+    editor.hidden = false;
+    if ((loginTarget ? editor.dataset.editor === loginTarget : first && Boolean(loginError)) && (signedIn() || loginError)) {
+      editor.open = true;
+      if (loginError) status.textContent = loginError;
+    }
+    first = false;
+  }
+  sessionState();
+</script>

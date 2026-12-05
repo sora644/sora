@@ -1,0 +1,8 @@
+name = "sora-auth"
+main = "worker/index.mjs"
+compatibility_date = "2025-03-01"
+workers_dev = true
+
+[vars]
+APP_ORIGIN = "https://sora644.github.io"
+OWNER_ID = "364759420"

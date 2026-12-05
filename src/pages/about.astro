@@ -1,17 +1,21 @@
 ---
 import Base from '../layouts/Base.astro';
+import InlineEditor from '../components/InlineEditor.astro';
+import DeleteContent from '../components/DeleteContent.astro';
 import PageHeading from '../components/PageHeading.astro';
 import aboutData from '../data/about.json';
+import type { AboutContent } from "../lib/editor-content";
 import { path } from '../lib/site';
-const about: { title: string; body: string; images: { file: string; width: number; height: number }[] } = aboutData;
+const about: AboutContent = aboutData;
 ---
 <Base title="关于" active="about">
   <section class="wrap inner-page">
     <PageHeading title="关于青空" subtitle="ABOUT" image="images/gallery/snowfield-portrait.webp" description="SORA 青空 · 冰蓝色的记忆" />
+    <InlineEditor kind="about" />
     <div class="prose">
       <h2>{about.title}</h2>
       {about.body.split(/\n+/).filter(Boolean).map((paragraph) => <p>{paragraph}</p>)}
-      {about.images.map(({ file, width, height }) => <img src={path(file)} width={width} height={height} alt="" loading="lazy" />)}
+      {about.images.map(({ file, width, height }) => <figure><img src={path(file)} width={width} height={height} alt="" loading="lazy" /><DeleteContent item={{ kind: "delete-about-image", file }} title="关于页的这张图片" /></figure>)}
       <p>如果是初次来访，可以从<a href={path("timeline/") }>时间轴</a>开始，沿着日期浏览这些记录。</p>
     </div>
   </section>

@@ -1,0 +1,83 @@
+---
+import { studioEnabled } from '../lib/studio';
+import type { Section } from '../lib/editor-content';
+
+interface Props {
+  item: { kind: 'delete-article'; section: Section; id: string } | { kind: 'delete-gallery' | 'delete-about-image'; file: string };
+  title: string;
+}
+const { item, title } = Astro.props;
+---
+{studioEnabled && <div class="content-removal" data-delete={JSON.stringify(item)} data-title={title} hidden>
+  <button type="button" data-ask class="pill">删除{item.kind === 'delete-article' ? '记录' : '图片'}</button>
+  <dialog aria-label="确认删除">
+    <form method="dialog">
+      <h2>确认删除</h2>
+      <p>删除「{title}」？{item.kind === "delete-article" ? "部署完成后，这条记录将从网站移除。" : "部署完成后，图片会从当前页面移除，源文件保留供其他页面引用。"}</p>
+      <div>
+        <button value="cancel" class="pill" autofocus>取消</button>
+        <button value="delete" class="pill destructive">确认删除</button>
+      </div>
+    </form>
+  </dialog>
+  <p data-delete-status role="status"></p>
+  <a data-delete-followup class="text-link" hidden>返回栏目 ↗</a>
+</div>}
+<style>
+  .content-removal { margin-block: 8px 16px; }
+  dialog { color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; max-width: min(calc(100vw - 28px), 480px); padding: 22px; }
+  dialog::backdrop { background: #09182b90; }
+  dialog form, dialog form > div { display: flex; gap: 12px; }
+  dialog form { flex-direction: column; }
+  dialog form > div { justify-content: end; }
+  .destructive { color: white; background: #813646; }
+  [data-delete-status]:empty { display: none; }
+</style>
+<script>
+  import { changeEvent, signedIn, studioRequest } from '../lib/studio-session';
+
+  for (const element of document.querySelectorAll<HTMLElement>('[data-delete]')) {
+    const button = element.querySelector<HTMLButtonElement>('[data-ask]')!;
+    const dialog = element.querySelector('dialog')!;
+    const status = element.querySelector<HTMLElement>('[data-delete-status]')!;
+    const followup = element.querySelector<HTMLAnchorElement>('[data-delete-followup]')!;
+    const item = JSON.parse(element.dataset.delete!);
+    let expected = '';
+    function visible() { element.hidden = !signedIn(); }
+    window.addEventListener(changeEvent, visible);
+    visible();
+
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        expected = item.kind === 'delete-article'
+          ? (await studioRequest<{ version: string }>('/api/article-version', { section: item.section, id: item.id })).version
+          : '';
+        dialog.returnValue = '';
+        dialog.showModal();
+        status.textContent = '';
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : '暂时无法读取内容。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    dialog.addEventListener('close', async () => {
+      if (dialog.returnValue !== 'delete' || !signedIn()) return;
+      button.disabled = true;
+      status.textContent = '正在提交删除…';
+      try {
+        const result = await studioRequest<{ url: string }>('/api/change', { ...item, ...(expected && { expected }) });
+        status.textContent = '删除已提交，部署完成后会从网站移除。';
+        followup.href = result.url;
+        followup.hidden = false;
+        button.hidden = true;
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : '删除失败，请重试。';
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+</script>

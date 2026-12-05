@@ -9,3 +9,7 @@ work/
 generated_images/
 
 attachments/
+
+.dev.vars
+.dev.vars.*
+.wrangler/
