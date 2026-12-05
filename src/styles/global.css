@@ -130,6 +130,7 @@ button { cursor: pointer; }
 .prose blockquote { margin-inline: 0; padding: 10px 20px; border-left: 2px solid #8cabca; background: #e6f0f7; }
 .prose a { color: var(--accent); text-decoration: underline; text-underline-offset: .2em; }
 .article-tools { border-top: 1px solid var(--line); margin-top: 40px; padding-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.article-tools + .inline-editor { margin-top: 24px; }
 .pill { display: inline-block; border: 1px solid var(--line); background: #edf5fa; padding: 3px 11px; border-radius: 20px; font-size: 13px; }
 .gallery { columns: 3 235px; column-gap: 18px; }
 .gallery figure { margin-bottom: 18px; break-inside: avoid; }

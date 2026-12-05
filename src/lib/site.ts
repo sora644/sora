@@ -1,7 +1,6 @@
 export const name = 'SORA 青空';
 export const tagline = '冰蓝色的记忆';
 export const hero = 'images/gallery/snowfield-wide.webp';
-export const mobileHero = 'images/gallery/snowfield-portrait.webp';
 
 export const sections = [
   { key: 'moments', image: 'images/gallery/forest-crows.webp', label: '行迹', title: '行迹', description: '路过的地方，和当时的风。' },
