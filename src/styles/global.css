@@ -38,10 +38,15 @@ button { cursor: pointer; }
 .home .site-header { position: absolute; inset: 0 0 auto; color: #f4faff; background: linear-gradient(#091b318c, #091b3128); border-color: #e0f0ff30; }
 .home .search-icon { border-color: #e0f0ff56; }
 
-.hero { isolation: isolate; position: relative; min-height: max(620px, 100svh); display: grid; place-items: center; overflow: hidden; text-align: center; color: var(--white); background: #274b71; }
+.hero { isolation: isolate; position: relative; min-height: max(620px, 100svh); display: grid; place-items: center; overflow: hidden; text-align: center; color: var(--white); background: linear-gradient(#264968, #203d60); }
 .hero-background, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
-.hero-background { object-fit: cover; object-position: 50% 53%; }
-.hero::after { content: ''; background: linear-gradient(180deg,#0b1f394d 0%, #10274538 48%,#0c244a45 73%,#11274085 100%), radial-gradient(ellipse at center,#0b234e42,transparent 65%); }
+.hero-background {
+  object-fit: cover;
+  object-position: 50% 53%;
+  filter: blur(.5px);
+  mask-image: linear-gradient(to bottom, black, rgb(0 0 0 / 40%));
+}
+.hero::after { content: ''; background: radial-gradient(ellipse at center, #0b234e36, transparent 65%); }
 .hero-content { padding: 120px 22px 115px; }
 .hero-emblem { display: grid; place-items: center; width: 59px; height: 59px; border: 1px solid #edf7ff6b; border-radius: 50%; margin: 0 auto 25px; backdrop-filter: blur(4px); background: #d9efff12; }
 .hero-emblem svg { width: 31px; height: 31px; }
