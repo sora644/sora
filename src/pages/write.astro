@@ -1,0 +1,164 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHeading from '../components/PageHeading.astro';
+---
+<Base title="写作" noindex>
+  <section class="inner-page reading">
+    <PageHeading title="写作" subtitle="STUDIO" description="写下文字，添加图片，然后发布到青空。" />
+    <form id="writer-sign-in" autocomplete="off">
+      <label>GitHub 访问令牌<input type="password" id="writer-token" required autocomplete="off" spellcheck="false" /></label>
+      <button type="submit" class="pill">登录</button>
+      <p class="page-description">使用仅授权 sora 仓库、具有 Contents 读写权限的细粒度令牌。令牌仅用于当前页面。</p>
+      <a class="text-link" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">在 GitHub 创建访问令牌 ↗</a>
+    </form>
+    <form id="writer-article" hidden>
+      <div class="writer-toolbar"><span>已登录 GitHub</span><button type="button" id="writer-sign-out" class="pill">退出登录</button></div>
+      <fieldset>
+        <label>文章标题<input name="title" required maxlength="100" /></label>
+        <div class="writer-fields">
+          <label>分类<input name="category" value="日常随笔" required maxlength="40" /></label>
+          <label>标签<input name="tags" placeholder="用逗号分隔，例如 阅读，日常" maxlength="160" /></label>
+        </div>
+        <label>文章摘要<input name="summary" placeholder="选填，留空时从正文截取" maxlength="180" /></label>
+        <label>正文<textarea name="body" required rows="12" placeholder="在这里写文章，支持 Markdown"></textarea></label>
+        <label>图片<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+        <p class="writer-note">第一张图片作为封面，所选图片按顺序附在正文末尾。可选传至多 10 张，每张不超过 15 MB。</p>
+        <div class="writer-previews" id="writer-previews" aria-label="所选图片预览"></div>
+        <button type="submit" class="pill writer-publish">发布文章</button>
+      </fieldset>
+    </form>
+    <p id="writer-status" role="status" aria-live="polite"></p>
+    <div id="writer-result" hidden>
+      <a id="writer-open" class="text-link" target="_blank" rel="noopener">打开文章 ↗</a>
+      <a id="writer-commit" class="text-link" target="_blank" rel="noopener">查看 GitHub 提交 ↗</a>
+    </div>
+  </section>
+</Base>
+<style>
+  form, fieldset { display: grid; gap: 16px; }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  label { display: grid; gap: 5px; }
+  input, textarea { width: 100%; border: 1px solid var(--line); border-radius: 5px; background: #fff; padding: 9px 12px; }
+  textarea { resize: vertical; }
+  .pill { justify-self: start; }
+  button:disabled { opacity: .55; cursor: progress; }
+  .writer-toolbar, #writer-result { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .writer-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 16px; }
+  .writer-note, .writer-toolbar { color: var(--muted); font-size: 13px; }
+  .writer-previews { display: flex; flex-wrap: wrap; gap: 8px; }
+  .writer-previews:empty { display: none; }
+  .writer-previews :global(img) { width: 70px; height: 70px; object-fit: cover; border-radius: 4px; }
+  .writer-publish { background: var(--accent); color: var(--white); }
+  #writer-status { margin-top: 16px; }
+</style>
+<script>
+  import { publish, signIn } from '../lib/publish';
+
+  const login = document.querySelector<HTMLFormElement>('#writer-sign-in')!;
+  const tokenInput = document.querySelector<HTMLInputElement>('#writer-token')!;
+  const editor = document.querySelector<HTMLFormElement>('#writer-article')!;
+  const fieldset = editor.querySelector('fieldset')!;
+  const signOut = document.querySelector<HTMLButtonElement>('#writer-sign-out')!;
+  const status = document.querySelector<HTMLElement>('#writer-status')!;
+  const result = document.querySelector<HTMLElement>('#writer-result')!;
+  const imageInput = editor.querySelector<HTMLInputElement>('input[type=file]')!;
+  const previews = document.querySelector<HTMLElement>('#writer-previews')!;
+  let token = '';
+  let pendingArticleId: string | undefined;
+  let previewUrls: string[] = [];
+
+  function message(error: unknown) {
+    status.textContent = error instanceof Error ? error.message : '操作失败，请重试。';
+  }
+
+  function clearPreviews() {
+    previewUrls.forEach((url) => URL.revokeObjectURL(url));
+    previewUrls = [];
+    previews.replaceChildren();
+  }
+
+  login.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = login.querySelector('button')!;
+    if (button.disabled) return;
+    const candidate = tokenInput.value.trim();
+    tokenInput.value = '';
+    button.disabled = true;
+    status.textContent = '正在验证 GitHub 权限…';
+    try {
+      await signIn(candidate);
+      token = candidate;
+      login.hidden = true;
+      editor.hidden = false;
+      status.textContent = '';
+      editor.querySelector<HTMLInputElement>('[name=title]')?.focus();
+    } catch (error) {
+      message(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  signOut.addEventListener('click', () => {
+    token = '';
+    editor.hidden = true;
+    result.hidden = true;
+    login.hidden = false;
+    status.textContent = '已退出登录。';
+    tokenInput.focus();
+  });
+
+  imageInput.addEventListener('change', () => {
+    clearPreviews();
+    for (const [index, file] of Array.from(imageInput.files ?? []).slice(0, 10).entries()) {
+      const image = new Image();
+      const url = URL.createObjectURL(file);
+      previewUrls.push(url);
+      image.src = url;
+      image.alt = `图片 ${index + 1}`;
+      previews.append(image);
+    }
+  });
+
+  editor.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (!token || fieldset.disabled) return;
+    const form = new FormData(editor);
+    const text = (key: string) => String(form.get(key) ?? '').trim();
+    const title = text('title');
+    const body = text('body');
+    const category = text('category');
+    const images = Array.from(imageInput.files ?? []);
+    if (!title || !body || !category) {
+      status.textContent = '请填写标题、分类和正文。';
+      return;
+    }
+    if (images.length > 10) {
+      status.textContent = '每篇文章最多可以添加 10 张图片。';
+      return;
+    }
+    fieldset.disabled = true;
+    signOut.disabled = true;
+    result.hidden = true;
+    status.textContent = '正在上传图片并提交文章…';
+    try {
+      const published = await publish(token, {
+        id: pendingArticleId ??= crypto.randomUUID(), title, category, body, images,
+        summary: text('summary') || [...body.replace(/\s+/g, ' ')].slice(0, 120).join(''),
+        tags: [...new Set(text('tags').split(/[,，]/).map((tag) => tag.trim()).filter(Boolean))],
+      });
+      document.querySelector<HTMLAnchorElement>('#writer-open')!.href = published.url;
+      document.querySelector<HTMLAnchorElement>('#writer-commit')!.href = published.commit;
+      status.textContent = '已提交到 GitHub。部署完成后，文章链接即可公开访问。';
+      result.hidden = false;
+      pendingArticleId = undefined;
+      editor.reset();
+      clearPreviews();
+    } catch (error) {
+      message(error);
+    } finally {
+      fieldset.disabled = false;
+      signOut.disabled = false;
+    }
+  });
+</script>
