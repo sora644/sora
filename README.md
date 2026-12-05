@@ -76,3 +76,5 @@ git push -u origin main
 ## 公开编辑版
 
 GitHub Pages 的 `/sora/public/` 提供青空公开编辑版。这个入口与原站的 GitHub Pages 路由并存。页面加载时从 [公开编辑服务](https://sora-qingkong-archive.dapperfox64.chatgpt.site) 读取最新内容，匿名新增、修改及图片上传共用同一份数据。站主管理链接会打开原服务进行登录与删除操作。
+
+副本中的已备份图片和详情页由 GitHub Pages 直接提供，编辑服务暂不可用时也可浏览。运行 `python3 scripts/snapshot-public.py` 更新已发布内容的阅读备份，然后提交变更。
