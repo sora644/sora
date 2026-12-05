@@ -45,15 +45,16 @@ export function logOut() {
   window.dispatchEvent(new Event(changeEvent));
 }
 
-export async function studioRequest<T>(endpoint: '/api/change' | '/api/article-version', data: object): Promise<T> {
+export async function studioRequest<T>(endpoint: '/api/change' | '/api/article-version' | '/api/public-change' | '/api/edit-source', data: object): Promise<T> {
+  const publicRequest = endpoint === '/api/public-change' || endpoint === '/api/edit-source';
   const response = await fetch(service + endpoint, {
     method: 'POST',
     redirect: 'error',
-    headers: { Authorization: `Bearer ${current}`, 'Content-Type': 'application/json' },
+    headers: { ...(!publicRequest && { Authorization: `Bearer ${current}` }), 'Content-Type': 'application/json' },
     body: JSON.stringify(data),
   });
   const result = await response.json();
-  if (response.status === 401) logOut();
+  if (response.status === 401 && !publicRequest) logOut();
   if (!response.ok) throw new Error(result.error ?? '暂时无法完成操作，请稍后重试。');
   return result as T;
 }

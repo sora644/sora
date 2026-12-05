@@ -6,3 +6,8 @@ workers_dev = true
 [vars]
 APP_ORIGIN = "https://sora644.github.io"
 OWNER_ID = "364759420"
+
+[[ratelimits]]
+name = "PUBLIC_WRITE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }

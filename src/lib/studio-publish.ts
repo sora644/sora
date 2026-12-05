@@ -1,12 +1,29 @@
 import type { Section } from './editor-content';
 import { studioRequest } from './studio-session';
 
-type Draft = { id: string; title: string } & (
-  | { kind: 'article'; section: Section; category: string; summary: string; body: string; tags: string[]; images: File[]; author: string; location: string; rating?: number }
-  | { kind: 'gallery'; description: string; tags: string[]; images: File[] }
-  | { kind: 'home'; subtitle: string; tagline: string; desktop?: File; mobile?: File }
-  | { kind: 'about'; body: string; images: File[] }
+type RecordFields = { section: Section; category: string; summary: string; body: string; tags: string[]; images: File[]; author: string; location: string; rating?: number };
+type GalleryFields = { description: string; tags: string[]; images: File[] };
+type Draft = { title: string } & (
+  | ({ kind: 'article'; id: string } & RecordFields)
+  | ({ kind: 'edit-article'; id: string; expected: string } & RecordFields)
+  | ({ kind: 'gallery'; id: string } & GalleryFields)
+  | ({ kind: 'edit-gallery'; file: string; expected: string } & GalleryFields)
+  | { kind: 'home'; id: string; subtitle: string; tagline: string; desktop?: File; mobile?: File }
+  | { kind: 'about'; id: string; body: string; images: File[] }
 );
+
+export interface EditableSource {
+  title: string;
+  expected: string;
+  body?: string;
+  category?: string;
+  summary?: string;
+  tags?: string[];
+  author?: string;
+  location?: string;
+  rating?: number;
+  description?: string;
+}
 
 interface EncodedPhoto { content: string; width: number; height: number }
 interface Published { commit: string; url: string }
@@ -49,5 +66,5 @@ export async function publish(draft: Draft): Promise<Published> {
   }
   const images = [];
   for (const image of draft.images) images.push(await webp(image));
-  return studioRequest('/api/change', { ...draft, images });
+  return studioRequest(draft.kind === 'about' ? '/api/change' : '/api/public-change', { ...draft, images });
 }

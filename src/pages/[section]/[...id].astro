@@ -29,6 +29,7 @@ const { Content } = await render(entry);
       <button type="button" class="pill" id="copy-link" hidden>复制文章链接</button>
       <span class="text-link" id="copy-status" role="status"></span>
     </div>
+    <InlineEditor section={section.key} editId={entry.id} />
     <InlineEditor section={section.key} />
     <DeleteContent item={{ kind: "delete-article", section: section.key, id: entry.id }} title={title} />
   </article>

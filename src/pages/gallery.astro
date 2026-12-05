@@ -4,16 +4,19 @@ import InlineEditor from '../components/InlineEditor.astro';
 import DeleteContent from '../components/DeleteContent.astro';
 import PageHeading from '../components/PageHeading.astro';
 import gallery from '../data/gallery.json';
+import { studioEnabled } from '../lib/studio';
 import { path } from '../lib/site';
 ---
 <Base title="收藏" active="gallery">
   <section class="wrap inner-page">
     <PageHeading title="图片收藏" subtitle="GALLERY" image="images/gallery/ice-branches.webp" description="留住那些无法用日期概括的画面。" />
     <InlineEditor kind="gallery" />
+    <InlineEditor kind="gallery" editGallery />
     <div class="gallery">
       {gallery.map(({ file, title, description, tags, width, height }) => <figure>
         <a href={path(file)} data-image data-description={description} data-title={title}><img src={path(file)} alt={title} width={width} height={height} loading="lazy" /></a>
         <figcaption><strong>{title}</strong><p>{description}</p><p>{tags.map((tag) => `#${tag}`).join('　')}</p></figcaption>
+        {studioEnabled && <button type="button" class="pill" data-edit-gallery-file={file}>修改图片</button>}
         <DeleteContent item={{ kind: "delete-gallery", file }} title={title} />
       </figure>)}
     </div>

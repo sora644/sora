@@ -1,4 +1,5 @@
-import { articleVersion, github, mutate, RequestError } from './content.mjs';
+import { articleVersion, editSource, github, mutate, publicKinds, RequestError } from './content.mjs';
+import { installationToken, publicConfigured } from './installation.mjs';
 
 const stateCookie = '__Host-sora-login';
 const maxBytes = 16 * 1024 * 1024;
@@ -148,7 +149,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'GET' && url.pathname === '/health') {
-      const ok = configured(env);
+      const ok = configured(env) && publicConfigured(env);
       return json({ ok }, ok ? 200 : 503);
     }
     if (request.method === 'GET' && url.pathname === '/auth/login') {
@@ -159,11 +160,23 @@ export default {
       }
     }
     if (request.method === 'GET' && url.pathname === '/auth/callback') return finishLogin(request, url, env);
-    if (!['/api/change', '/api/article-version'].includes(url.pathname)) return json({ error: '页面不存在。' }, 404);
+    if (!['/api/change', '/api/article-version', '/api/public-change', '/api/edit-source'].includes(url.pathname)) return json({ error: '页面不存在。' }, 404);
     if (request.headers.get('Origin') !== env.APP_ORIGIN) return json({ error: '请求来源无效。' }, 403);
     if (request.method === 'OPTIONS') return json({}, 200, env.APP_ORIGIN);
     if (request.method !== 'POST') return json({ error: '请求方法无效。' }, 405, env.APP_ORIGIN);
     try {
+      if (url.pathname === '/api/public-change' || url.pathname === '/api/edit-source') {
+        const address = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+        const limited = await env.PUBLIC_WRITE_LIMITER?.limit({ key: address });
+        if (limited && !limited.success) throw new RequestError('操作太频繁，请稍后再试。', 429);
+        const data = await boundedJson(request);
+        if (url.pathname === '/api/public-change' && !publicKinds.has(data?.kind)) {
+          throw new RequestError('此操作仅限登录后的站主。', 403);
+        }
+        const writer = await installationToken(env);
+        const result = url.pathname === '/api/public-change' ? await mutate(writer, data) : await editSource(writer, data);
+        return json(result, 200, env.APP_ORIGIN);
+      }
       const match = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_.-]+)$/);
       const { token } = await unseal(env.SESSION_SECRET, 'session', match?.[1]);
       const data = await boundedJson(request);
