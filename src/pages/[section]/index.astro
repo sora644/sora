@@ -1,6 +1,5 @@
 ---
 import Base from '../../layouts/Base.astro';
-import InlineEditor from '../../components/InlineEditor.astro';
 import PageHeading from '../../components/PageHeading.astro';
 import ArchiveView from '../../components/ArchiveView.astro';
 import { archive } from '../../lib/archive';
@@ -14,7 +13,6 @@ const entries = (await archive()).filter((entry) => entry.collection === section
 <Base title={section.title} active={section.key} description={section.description}>
   <section class="wrap inner-page">
     <PageHeading title={section.title} subtitle={section.key.toUpperCase()} description={section.description} image={section.image} />
-    <InlineEditor section={section.key} />
     <ArchiveView entries={entries} />
   </section>
 </Base>
